@@ -1,6 +1,5 @@
-# Optional: build the APK on GitHub's servers (no Android Studio needed).
-# Push this project to a private GitHub repository, open the "Actions" tab,
-# choose "Build APK", click "Run workflow", then download the
+# Build the APK on GitHub's servers (no Android Studio needed).
+# Actions tab > "Build APK" > "Run workflow", then download the
 # "CCAO-F-Exam-Simulator" artifact when the run finishes.
 name: Build APK
 
@@ -20,7 +19,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      # GitHub's Ubuntu runner already has the Android SDK installed.
+      # Accept the licenses and add the exact SDK parts this app needs.
+      - name: Prepare Android SDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Build debug APK
         run: |
