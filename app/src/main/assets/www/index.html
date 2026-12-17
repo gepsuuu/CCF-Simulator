@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14213d">
+<meta name="format-detection" content="telephone=no">
+<title>CCAO-F Practice Exam Simulator</title>
+<style>
+:root{
+  --bg:#f3f5f8;--card:#fff;--text:#1d2733;--muted:#5d6977;--border:#d6dde6;
+  --accent:#1f5fbf;--accent-d:#164a97;--accent-bg:#eaf1fc;
+  --ok:#1b7a43;--ok-bg:#e5f4eb;--bad:#b42318;--bad-bg:#fdecea;
+  --warn:#8a4b00;--warn-bg:#fff3dc;--flag:#d08300;--head:#14213d;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;font-size:16px}
+code{background:#eef1f5;padding:.05rem .3rem;border-radius:4px;font-size:.92em;font-family:Consolas,Menlo,monospace}
+.topbar{background:var(--head);color:#fff;padding:.65rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.brand{font-weight:700;letter-spacing:.2px}
+.top-right{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.top-mode{font-size:.85rem;opacity:.85}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;background:rgba(255,255,255,.14);padding:.2rem .65rem;border-radius:6px}
+.timer.low{background:var(--bad)}
+main{max-width:1120px;margin:0 auto;padding:1rem}
+.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1rem 1.25rem;margin-bottom:1rem}
+h1{font-size:1.45rem;margin:.25rem 0 .25rem}
+h2{font-size:1.1rem;margin:0 0 .75rem}
+h3{font-size:1rem;margin:0 0 .5rem}
+.sub{color:var(--muted);margin:0 0 1rem}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1rem}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.mode{display:flex;gap:.7rem;align-items:flex-start;padding:.7rem .8rem;border:1px solid var(--border);border-radius:6px;margin-bottom:.5rem;cursor:pointer;background:#fff}
+.mode input{margin-top:.3rem}
+.mode.sel{border-color:var(--accent);background:var(--accent-bg)}
+.mode strong{display:block}
+.field{margin-bottom:.85rem}
+.field>label{display:block;font-weight:600;margin-bottom:.25rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+@media(max-width:480px){.row2{grid-template-columns:1fr}}
+select,input[type=number]{width:100%;padding:.5rem .6rem;border:1px solid var(--border);border-radius:6px;font:inherit;background:#fff;color:var(--text)}
+.check{display:flex;gap:.5rem;align-items:center;cursor:pointer}
+.hint{color:var(--muted);font-size:.86rem}
+.btn{appearance:none;border:1px solid var(--border);background:#fff;color:var(--text);padding:.55rem 1rem;border-radius:6px;font:inherit;font-weight:600;cursor:pointer;line-height:1.2}
+.btn:hover:not(:disabled){background:#eef2f7}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--accent-d)}
+.btn.danger{color:var(--bad);border-color:#efb3ad}
+.btn.small{padding:.35rem .7rem;font-size:.86rem}
+.btn.flagon{background:var(--warn-bg);border-color:var(--flag);color:var(--warn)}
+.btn.big{padding:.75rem 1.5rem;font-size:1.05rem}
+.btn-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+:focus-visible{outline:3px solid #7aa7f0;outline-offset:2px}
+.notice{padding:.7rem .9rem;border-radius:6px;margin-bottom:1rem;border:1px solid}
+.notice.warn{background:var(--warn-bg);border-color:#f0c77a;color:var(--warn)}
+.notice.info{background:var(--accent-bg);border-color:#a9c4ee}
+.notice ul{margin:.3rem 0 0;padding-left:1.2rem;max-height:160px;overflow:auto}
+.exam-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:1rem;align-items:start}
+@media(max-width:880px){.exam-layout{grid-template-columns:1fr}}
+.q-head{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
+.tag{display:inline-block;font-size:.75rem;padding:.1rem .55rem;border-radius:999px;background:#eef1f5;color:var(--muted);margin:0 .15rem .15rem 0;font-weight:600;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.q-head>div{min-width:0}
+.exam-layout>*,.grid2>*{min-width:0}
+.tag.flag{background:var(--warn-bg);color:var(--warn)}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.scenario{background:#f6f8fb;border-left:4px solid var(--accent);padding:.7rem 1rem;margin:.5rem 0 1rem;border-radius:4px}
+.scenario .lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+.q-text{font-weight:600;font-size:1.05rem;margin-bottom:.4rem;outline:none}
+.instr{color:var(--accent-d);font-size:.9rem;font-weight:600;margin-bottom:.75rem}
+.opt{display:flex;gap:.6rem;align-items:flex-start;padding:.65rem .8rem;border:1px solid var(--border);border-radius:6px;margin-bottom:.5rem;cursor:pointer;background:#fff}
+.opt input{margin-top:.3rem;flex:none}
+.opt.chk{border-color:var(--accent);background:var(--accent-bg)}
+.opt.disabled{opacity:.55;cursor:not-allowed}
+.opt .letter{font-weight:700;min-width:1.3rem;flex:none}
+.opt .otext{flex:1;min-width:0;overflow-wrap:anywhere}
+.q-text,.scenario,.expl,td,.chip,.dd-label{overflow-wrap:anywhere}
+.av .opt{cursor:default}
+.opt .mark{width:1.1rem;flex:none;font-weight:700}
+.opt.is-correct{border-color:var(--ok);background:var(--ok-bg)}
+.opt.is-correct .mark{color:var(--ok)}
+.opt.is-wrong{border-color:var(--bad);background:var(--bad-bg)}
+.opt.is-wrong .mark{color:var(--bad)}
+.fb{padding:.55rem .8rem;border-radius:6px;font-weight:700;margin:.25rem 0 .75rem}
+.fb.ok{background:var(--ok-bg);color:var(--ok)}
+.fb.bad{background:var(--bad-bg);color:var(--bad)}
+.expl{border-top:1px solid var(--border);margin-top:1rem;padding-top:.25rem}
+.expl h4{margin:.85rem 0 .25rem;font-size:.92rem;color:var(--accent-d)}
+.expl p{margin:.2rem 0}
+.expl ul{margin:.2rem 0;padding-left:1.2rem}
+.expl .ex{background:#f6f8fb;border:1px solid var(--border);border-radius:6px;padding:.6rem .8rem;font-size:.92rem}
+/* drag & drop */
+.dd-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem;margin-bottom:.5rem}
+@media(max-width:620px){.dd-row{grid-template-columns:1fr;gap:.25rem;margin-bottom:.8rem}}
+.dd-label{padding:.55rem .75rem;background:#f6f8fb;border:1px solid var(--border);border-radius:6px;font-size:.95rem}
+.dd-drop{min-height:46px;border:2px dashed #b4c0cf;border-radius:6px;padding:.25rem;display:flex;align-items:center;cursor:pointer;background:#fff}
+.dd-drop.filled{border-style:solid;border-color:#9fb8e2}
+.dd-drop.over,.dd-bank.over{border-color:var(--accent);background:var(--accent-bg)}
+.dd.has-sel .dd-drop{border-color:var(--accent)}
+.dd-bank-head{margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:baseline}
+.dd-bank{margin-top:.35rem;border:1px solid var(--border);border-radius:6px;padding:.5rem;min-height:58px;display:flex;flex-wrap:wrap;gap:.4rem;align-content:flex-start;background:#fafbfd;cursor:pointer}
+.chip{border:1px solid #8fb0e8;background:var(--accent-bg);color:var(--text);border-radius:6px;padding:.45rem .7rem;font:inherit;font-size:.95rem;text-align:left;cursor:grab;max-width:100%;touch-action:manipulation}
+.dd-drop .chip{width:100%}
+.chip.selected{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip.dragging{opacity:.5}
+.placeholder{color:var(--muted);font-size:.86rem;padding:0 .45rem}
+/* navigator */
+.nav-sum{font-size:.88rem;color:var(--muted);margin-bottom:.6rem}
+.navgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:.35rem;max-height:340px;overflow:auto;padding:3px}
+.nav-btn{height:38px;border:1px solid var(--border);border-radius:5px;background:#fff;font:inherit;font-weight:600;font-size:.88rem;cursor:pointer;position:relative;color:var(--text)}
+.nav-btn.answered{background:#d9e6fb;border-color:#8fb0e8}
+.nav-btn.correct{background:var(--ok-bg);border-color:var(--ok)}
+.nav-btn.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.nav-btn.flagged::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--flag)}
+.nav-btn.current{outline:2px solid var(--accent);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:.35rem .8rem;font-size:.8rem;color:var(--muted);margin-top:.7rem}
+.legend span{display:inline-flex;align-items:center;gap:.3rem}
+.sw{width:12px;height:12px;border-radius:3px;border:1px solid var(--border);display:inline-block}
+.sw.a{background:#d9e6fb;border-color:#8fb0e8}.sw.u{background:#fff}.sw.f{background:var(--flag);border-radius:50%;border:0}
+.sw.c{background:var(--ok-bg);border-color:var(--ok)}.sw.w{background:var(--bad-bg);border-color:var(--bad)}
+/* results */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin:1rem 0}
+.stat{border:1px solid var(--border);border-radius:6px;padding:.7rem;text-align:center}
+.stat .v{font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .k{font-size:.8rem;color:var(--muted)}
+.verdict{font-size:1.3rem;font-weight:800;padding:.6rem 1rem;border-radius:6px;display:inline-block}
+.verdict.pass{background:var(--ok-bg);color:var(--ok)}
+.verdict.fail{background:var(--bad-bg);color:var(--bad)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.45rem .55rem;border-bottom:1px solid var(--border);font-size:.9rem;vertical-align:top}
+th{background:#f6f8fb;font-weight:700}
+td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
+.filters .btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+/* modal + toast */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:1rem;z-index:50}
+.modal-box{background:#fff;border-radius:8px;max-width:480px;width:100%;padding:1.25rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.modal-box h2{margin-bottom:.5rem}
+.modal-body{margin-bottom:1rem}
+.toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);background:var(--head);color:#fff;padding:.6rem 1rem;border-radius:6px;z-index:60;max-width:90vw;font-size:.92rem}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:1rem}
+/* ===== Android / touchscreen optimisation (added for the Android version) ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden;overscroll-behavior-y:contain}
+.btn,.opt,.mode,.chip,.nav-btn,.dd-drop,.dd-bank,.check,select,input{touch-action:manipulation;-webkit-tap-highlight-color:rgba(31,95,191,.18)}
+.btn{min-height:44px}
+.btn.small{min-height:40px}
+select,input[type=number]{min-height:44px;font-size:16px}
+.opt,.mode{min-height:48px}
+.opt input[type=radio],.opt input[type=checkbox],.mode input,.check input{width:20px;height:20px;flex:none;margin-top:.15rem}
+.check{min-height:44px}
+.nav-btn{height:44px}
+.navgrid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+.dd-drop{min-height:52px}
+.chip{min-height:44px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.drag-ghost{position:fixed;left:0;top:0;z-index:70;pointer-events:none;opacity:.94;box-shadow:0 8px 22px rgba(0,0,0,.3);background:var(--accent);color:#fff;border-color:var(--accent);margin:0}
+.modal-box{max-height:90vh;overflow:auto}
+@media(max-width:600px){
+  main{padding:.6rem}
+  .card{padding:.85rem}
+  .topbar{padding:.45rem .75rem;flex-wrap:nowrap}
+  .brand{font-size:.92rem;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-right{flex-wrap:nowrap;flex:none}
+  .top-mode{display:none}
+  .av .opt{flex-wrap:wrap}
+  .av .opt .otext{flex:1 1 calc(100% - 3.75rem)}
+  .av .opt .tag{margin-left:3rem}
+  h1{font-size:1.25rem}
+  .exam-actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .exam-actions .spacer{display:none}
+  .exam-actions .btn{width:100%}
+  .exam-actions #btnSubmitExam{grid-column:1/-1}
+  .exam-actions #btnFlag:has(+ #btnCheck.hidden){grid-column:1/-1}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal-btns-row .btn,#modalBtns .btn{flex:1 1 auto}
+  th,td{padding:.4rem .4rem;font-size:.85rem}
+  .toast{bottom:1.5rem}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">CCAO-F Practice Exam Simulator</div>
+  <div class="top-right">
+    <span id="topMode" class="top-mode"></span>
+    <span id="timer" class="timer hidden" role="timer" aria-live="off"></span>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== HOME ===================== -->
+  <section id="screen-home">
+    <div id="homeNotices"></div>
+    <div class="grid2">
+      <div class="card">
+        <h1>CCAO-F Practice Exam Simulator</h1>
+        <p class="sub">An unofficial practice tool for the Claude Certified Associate – Foundations exam. Timer and pass threshold are practice settings only.</p>
+        <form id="startForm" novalidate>
+          <div class="field">
+            <label id="modeLbl">Exam mode</label>
+            <div role="radiogroup" aria-labelledby="modeLbl" id="modeList">
+              <label class="mode"><input type="radio" name="mode" value="practice"><span><strong>Practice Mode</strong><span class="hint">One question at a time. Instant feedback and explanations. No timer.</span></span></label>
+              <label class="mode"><input type="radio" name="mode" value="timed"><span><strong>Timed Exam</strong><span class="hint">Up to 60 questions with a countdown. Answers and explanations appear after you submit.</span></span></label>
+              <label class="mode"><input type="radio" name="mode" value="review"><span><strong>Review Incorrect Answers</strong><span class="hint">Retry questions you previously got wrong. A correct answer removes the question from the list.</span></span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="setSel">Exam set</label>
+            <select id="setSel"></select>
+            <div class="hint" id="setHint"></div>
+          </div>
+          <div class="row2">
+            <div class="field" id="minutesField">
+              <label for="minutes">Timer (minutes)</label>
+              <input type="number" id="minutes" min="1" max="300" step="1" inputmode="numeric" enterkeyhint="done">
+              <div class="hint">Practice setting. Default 90. Keeps running through refreshes; use Pause &amp; Exit to pause.</div>
+            </div>
+            <div class="field">
+              <label for="threshold">Practice pass threshold (%)</label>
+              <input type="number" id="threshold" min="1" max="100" step="1" inputmode="numeric" enterkeyhint="done">
+              <div class="hint">Not the official CCAO-F passing score.</div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="shuffle"> Shuffle answer choices</label>
+          </div>
+          <div id="formMsg" class="hint" role="alert" style="color:var(--bad);margin-bottom:.5rem"></div>
+          <button type="submit" class="btn primary big" id="btnStart">Start Exam</button>
+        </form>
+      </div>
+
+      <div>
+        <div class="card" id="resumeCard"></div>
+        <div class="card">
+          <h2>Your progress</h2>
+          <div id="progressBox"></div>
+          <div class="btn-row" style="margin-top:.75rem">
+            <button type="button" class="btn small" id="btnLastReview">View last results</button>
+            <button type="button" class="btn small danger" id="btnClearIncorrect">Clear incorrect list</button>
+            <button type="button" class="btn small danger" id="btnClearAll">Clear all saved data</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Recent results</h2>
+          <div id="historyBox" class="table-wrap"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== EXAM ===================== -->
+  <section id="screen-exam" class="hidden">
+    <div class="exam-layout">
+      <div>
+        <div class="card" id="qCard" aria-live="polite"></div>
+        <div class="card btn-row exam-actions">
+          <button type="button" class="btn" id="btnPrev">&larr; Previous</button>
+          <button type="button" class="btn" id="btnNext">Next &rarr;</button>
+          <button type="button" class="btn" id="btnFlag" aria-pressed="false">&#9873; Flag for Review</button>
+          <button type="button" class="btn primary" id="btnCheck">Submit Answer</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn primary" id="btnSubmitExam">Submit Exam</button>
+        </div>
+      </div>
+      <aside class="card" aria-label="Question navigator">
+        <h2>Question navigator</h2>
+        <div class="nav-sum" id="navSum"></div>
+        <div class="navgrid" id="navGrid"></div>
+        <div class="legend" id="legend"></div>
+        <div class="btn-row" style="margin-top:1rem">
+          <button type="button" class="btn small" id="btnExit">Save &amp; Exit to Home</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+  <section id="screen-results" class="hidden">
+    <div class="card" id="resultsBox"></div>
+  </section>
+
+  <!-- ===================== REVIEW ===================== -->
+  <section id="screen-review" class="hidden">
+    <div class="card">
+      <div class="btn-row">
+        <h2 style="margin:0">Answer review</h2>
+        <span class="spacer"></span>
+        <button type="button" class="btn small" id="btnReviewBack">Back to Results</button>
+        <button type="button" class="btn small" id="btnReviewHome">Home</button>
+      </div>
+      <div class="btn-row filters" style="margin-top:.75rem" role="group" aria-label="Filter questions">
+        <button type="button" class="btn small" data-filter="all">All</button>
+        <button type="button" class="btn small" data-filter="incorrect">Incorrect</button>
+        <button type="button" class="btn small" data-filter="flagged">Flagged</button>
+      </div>
+    </div>
+    <div id="reviewList"></div>
+  </section>
+</main>
+
+<footer>Unofficial practice simulator. Not affiliated with or endorsed by Anthropic. Progress is saved in this browser only.</footer>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <h2 id="modalTitle"></h2>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="btn-row" id="modalBtns" style="justify-content:flex-end"></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<!-- Question data (Part 2 replaces/extends this file) -->
+<script src="questions.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =================== CONFIG =================== */
+  const KEYS = {
+    session: 'ccaof.session.v1',
+    incorrect: 'ccaof.incorrect.v1',
+    history: 'ccaof.history.v1',
+    last: 'ccaof.lastResult.v1',
+    settings: 'ccaof.settings.v1'
+  };
+  const EXAM_SIZE = 60;
+  const DEFAULTS = { mode: 'practice', setKey: '1', minutes: 90, threshold: 70, shuffle: true };
+  const SET_LABELS = {
+    '1': 'Exam Set 1: Questions 1–60',
+    '2': 'Exam Set 2: Questions 61–120',
+    '3': 'Exam Set 3: Questions 121–180',
+    'random': 'Randomized 60 (all sets)'
+  };
+  // Touchscreen phones use the touch drag below; native HTML5 dragging stays on for mouse/trackpad.
+  const FINE_POINTER = !!(window.matchMedia && window.matchMedia('(any-pointer: fine)').matches);
+  const MODE_LABELS = { practice: 'Practice Mode', timed: 'Timed Exam', review: 'Review Incorrect Answers' };
+
+  /* =================== STORAGE =================== */
+  const memStore = {};
+  let storageOK = true;
+  try { const t = '__ccaof_test'; localStorage.setItem(t, '1'); localStorage.removeItem(t); } catch (e) { storageOK = false; }
+  /* Android app only: the native wrapper exposes window.CCAOFNative, a copy of every
+     saved key in app-private storage. localStorage stays the primary store; the native
+     copy protects progress if the WebView had not yet flushed localStorage to disk
+     when the app was closed or the phone restarted. In a normal browser NATIVE is null. */
+  const NATIVE = (function () { try { const n = window.CCAOFNative; return n && typeof n.getAll === 'function' ? n : null; } catch (e) { return null; } })();
+  const nativeSet = (k, s) => { if (NATIVE) { try { NATIVE.setItem(k, s); } catch (e) {} } };
+  const nativeDel = k => { if (NATIVE) { try { NATIVE.removeItem(k); } catch (e) {} } };
+  if (NATIVE) {
+    try {
+      const saved = JSON.parse(NATIVE.getAll() || '{}') || {};
+      Object.values(KEYS).forEach(k => {
+        if (typeof saved[k] === 'string') {
+          memStore[k] = saved[k];
+          if (storageOK) { try { localStorage.setItem(k, saved[k]); } catch (e) {} }
+        } else if (storageOK) {
+          const v = localStorage.getItem(k);
+          if (v != null) nativeSet(k, v);
+        }
+      });
+    } catch (e) { /* keep localStorage as-is */ }
+  }
+  const store = {
+    get(k, fb) {
+      try {
+        const v = storageOK ? localStorage.getItem(k) : (k in memStore ? memStore[k] : null);
+        return v == null ? fb : JSON.parse(v);
+      } catch (e) { return fb; }
+    },
+    set(k, v) {
+      const s = JSON.stringify(v);
+      nativeSet(k, s);
+      if (storageOK) { try { localStorage.setItem(k, s); return; } catch (e) { /* quota */ } }
+      memStore[k] = s;
+    },
+    del(k) { if (storageOK) { try { localStorage.removeItem(k); } catch (e) {} } delete memStore[k]; nativeDel(k); }
+  };
+
+  /* =================== HELPERS =================== */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
+  const cssEsc = s => (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&');
+  function shuffle(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60, p = n => String(n).padStart(2, '0');
+    return (h ? h + ':' + p(m) : p(m)) + ':' + p(s);
+  }
+  function clampInt(v, min, max, fb) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb; }
+  function fmtDate(iso) { try { return new Date(iso).toLocaleString(); } catch (e) { return iso; } }
+
+  /* =================== QUESTION BANK + VALIDATION =================== */
+  const RAW = Array.isArray(window.CCAOF_QUESTIONS) ? window.CCAOF_QUESTIONS : [];
+  const BANK = [], BY_ID = {}, ISSUES = [];
+  (function validate() {
+    const seen = new Set();
+    RAW.forEach((q, i) => {
+      if (!q || typeof q !== 'object') { ISSUES.push('Item #' + (i + 1) + ': not an object'); return; }
+      const tag = q.id ? String(q.id) : 'Item #' + (i + 1);
+      const errs = [];
+      if (!q.id || typeof q.id !== 'string') errs.push('missing string id');
+      else if (seen.has(q.id)) errs.push('duplicate id');
+      if (q.id) seen.add(q.id);
+      if (![1, 2, 3].includes(q.set)) errs.push('set must be 1, 2 or 3');
+      if (!q.question) errs.push('missing question');
+      if (!q.explanation) errs.push('missing explanation');
+      if (q.type === 'single' || q.type === 'multiple') {
+        const opts = Array.isArray(q.options) ? q.options : [];
+        const ids = opts.map(o => o && o.id);
+        if (!opts.length || ids.some(x => !x) || new Set(ids).size !== ids.length) errs.push('options need unique ids');
+        if (opts.some(o => o && !o.text)) errs.push('option missing text');
+        const cor = Array.isArray(q.correct) ? q.correct : [];
+        if (!cor.length || cor.some(c => !ids.includes(c)) || new Set(cor).size !== cor.length) errs.push('correct must list valid, unique option ids');
+        if (q.type === 'single') {
+          if (cor.length !== 1) errs.push('single needs exactly 1 correct answer');
+          if (opts.length !== 4) errs.push('single needs exactly 4 options');
+        } else {
+          if (cor.length < 2) errs.push('multiple needs 2+ correct answers');
+          if (opts.length < 4 || opts.length > 6) errs.push('multiple needs 4–6 options');
+          if (cor.length >= opts.length) errs.push('multiple must have at least one incorrect option');
+        }
+      } else if (q.type === 'dragdrop') {
+        const dd = q.dragdrop || {};
+        const items = Array.isArray(dd.items) ? dd.items : [];
+        const iids = items.map(x => x && x.id);
+        if (items.length < 2 || iids.some(x => !x) || new Set(iids).size !== iids.length) errs.push('dragdrop.items need 2+ unique ids');
+        if (dd.mode === 'match') {
+          const t = Array.isArray(dd.targets) ? dd.targets : [];
+          const tids = t.map(x => x && x.id);
+          const map = dd.mapping || {};
+          if (!t.length || tids.some(x => !x) || new Set(tids).size !== tids.length) errs.push('targets need unique ids');
+          if (tids.some(id => !iids.includes(map[id]))) errs.push('mapping must map every target to a valid item id');
+          const vals = tids.map(id => map[id]);
+          if (new Set(vals).size !== vals.length) errs.push('each item can be mapped to only one target');
+          if (items.length < t.length) errs.push('fewer items than targets');
+        } else if (dd.mode === 'order') {
+          const co = Array.isArray(dd.correctOrder) ? dd.correctOrder : [];
+          if (co.length !== iids.length || co.some(id => !iids.includes(id)) || new Set(co).size !== co.length) errs.push('correctOrder must be a permutation of item ids');
+        } else errs.push('dragdrop.mode must be "match" or "order"');
+      } else errs.push('type must be single, multiple or dragdrop');
+      if (errs.length) ISSUES.push(tag + ': ' + errs.join('; '));
+      else { BANK.push(q); BY_ID[q.id] = q; }
+    });
+  })();
+
+  /* =================== QUESTION LOGIC =================== */
+  function ddSlots(q) {
+    const dd = q.dragdrop;
+    if (dd.mode === 'order') return dd.correctOrder.map((_, i) => ({ id: 'pos' + (i + 1), label: (dd.slotLabel || 'Step') + ' ' + (i + 1) }));
+    return dd.targets.map(t => ({ id: t.id, label: t.text }));
+  }
+  function ddKey(q) {
+    const dd = q.dragdrop;
+    if (dd.mode === 'order') { const m = {}; dd.correctOrder.forEach((id, i) => { m['pos' + (i + 1)] = id; }); return m; }
+    return dd.mapping;
+  }
+  const itemText = (q, id) => { const it = q.dragdrop.items.find(x => x.id === id); return it ? it.text : ''; };
+  const optText = (q, id) => { const o = (q.options || []).find(x => x.id === id); return o ? o.text : ''; };
+  const needCount = q => q.type === 'single' ? 1 : q.type === 'multiple' ? q.correct.length : ddSlots(q).length;
+  function isAnswered(q, a) {
+    if (!a) return false;
+    if (q.type === 'dragdrop') return ddSlots(q).every(s => !!a[s.id]);
+    return Array.isArray(a) && a.length > 0;
+  }
+  function isComplete(q, a) {
+    if (!a) return false;
+    if (q.type === 'dragdrop') return isAnswered(q, a);
+    return Array.isArray(a) && a.length === needCount(q);
+  }
+  function isCorrect(q, a) {
+    if (!isAnswered(q, a)) return false;
+    if (q.type === 'dragdrop') { const k = ddKey(q); return ddSlots(q).every(s => a[s.id] === k[s.id]); }
+    const x = a.slice().sort(), y = q.correct.slice().sort();
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  }
+  function defaultOrder(q) { return q.type === 'dragdrop' ? q.dragdrop.items.map(i => i.id) : q.options.map(o => o.id); }
+  function instruction(q) {
+    if (q.instruction) return fmt(q.instruction);
+    if (q.type === 'single') return 'Select ONE answer.';
+    if (q.type === 'multiple') return 'Select ' + needCount(q) + ' answers.';
+    if (q.dragdrop.mode === 'order') return 'Arrange the items in the correct order. Drag each item into a position, or select an item and then select a position.';
+    return 'Match each item to the correct box. Drag each item into a box, or select an item and then select a box.';
+  }
+
+  /* =================== INCORRECT LIST =================== */
+  const getIncorrect = () => { const v = store.get(KEYS.incorrect, []); return Array.isArray(v) ? v : []; };
+  const setIncorrect = arr => store.set(KEYS.incorrect, Array.from(new Set(arr)));
+  function markResult(id, correct) {
+    const s = new Set(getIncorrect());
+    if (correct) s.delete(id); else s.add(id);
+    setIncorrect(Array.from(s));
+  }
+
+  /* =================== SETTINGS =================== */
+  function loadSettings() {
+    const s = Object.assign({}, DEFAULTS, store.get(KEYS.settings, {}));
+    if (!MODE_LABELS[s.mode]) s.mode = DEFAULTS.mode;
+    if (!SET_LABELS[s.setKey]) s.setKey = DEFAULTS.setKey;
+    s.minutes = clampInt(s.minutes, 1, 300, DEFAULTS.minutes);
+    s.threshold = clampInt(s.threshold, 1, 100, DEFAULTS.threshold);
+    s.shuffle = s.shuffle !== false;
+    return s;
+  }
+  function readForm() {
+    const m = $('input[name=mode]:checked');
+    return {
+      mode: m ? m.value : DEFAULTS.mode,
+      setKey: $('#setSel').value,
+      minutes: clampInt($('#minutes').value, 1, 300, DEFAULTS.minutes),
+      threshold: clampInt($('#threshold').value, 1, 100, DEFAULTS.threshold),
+      shuffle: $('#shuffle').checked
+    };
+  }
+
+  /* =================== STATE =================== */
+  let S = null;          // active session
+  let ddSel = null;      // { qid, item } selected draggable (click-to-place)
+  let timerHandle = null;
+  let reviewFilter = 'all';
+  let modalCloser = null;
+
+  const saveSession = () => { if (S) store.set(KEYS.session, S); };
+
+  function loadSession() {
+    const s = store.get(KEYS.session, null);
+    if (!s || !Array.isArray(s.ids) || !s.ids.length || !MODE_LABELS[s.mode]) return null;
+    if (s.ids.some(id => !BY_ID[id])) return null; // question bank changed
+    s.answers = s.answers || {}; s.flagged = s.flagged || {}; s.checked = s.checked || {}; s.order = s.order || {};
+    s.ids.forEach(id => {
+      const q = BY_ID[id], def = defaultOrder(q), o = s.order[id];
+      if (!Array.isArray(o) || o.length !== def.length || def.some(x => !o.includes(x))) s.order[id] = def;
+    });
+    s.current = clampInt(s.current, 0, s.ids.length - 1, 0);
+    s.timeLimitSec = Number(s.timeLimitSec) || 0;
+    if (!Number.isFinite(Number(s.elapsedBase))) s.elapsedBase = Number(s.elapsedSec) || 0; // migrate v1 sessions
+    s.elapsedBase = Math.max(0, Number(s.elapsedBase) || 0);
+    s.runningSince = Number(s.runningSince) > 0 ? Number(s.runningSince) : null;
+    syncClock(s);
+    return s;
+  }
+
+  /* =================== SCREENS =================== */
+  function show(name) {
+    ['home', 'exam', 'results', 'review'].forEach(n => $('#screen-' + n).classList.toggle('hidden', n !== name));
+    if (name !== 'exam') { $('#timer').classList.add('hidden'); $('#topMode').textContent = ''; }
+    window.scrollTo(0, 0);
+  }
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(toast._h); toast._h = setTimeout(() => t.classList.add('hidden'), 3500);
+  }
+  function modal(title, bodyHtml, buttons) {
+    return new Promise(resolve => {
+      if (modalCloser) modalCloser(null);
+      const m = $('#modal'), bar = $('#modalBtns'), prev = document.activeElement;
+      $('#modalTitle').textContent = title;
+      $('#modalBody').innerHTML = bodyHtml;
+      bar.innerHTML = '';
+      const close = val => {
+        m.classList.add('hidden'); document.removeEventListener('keydown', onKey); modalCloser = null;
+        if (prev && prev.focus && document.body.contains(prev)) prev.focus();
+        resolve(val);
+      };
+      const onKey = e => { if (e.key === 'Escape') close(null); };
+      buttons.forEach(b => {
+        const el = document.createElement('button');
+        el.type = 'button'; el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
+        el.addEventListener('click', () => close(b.value));
+        bar.appendChild(el);
+      });
+      modalCloser = close;
+      document.addEventListener('keydown', onKey);
+      m.classList.remove('hidden');
+      if (bar.lastChild) bar.lastChild.focus();
+    });
+  }
+  const confirmBox = (title, body, okLabel, okCls) =>
+    modal(title, body, [{ label: 'Cancel', value: false }, { label: okLabel || 'OK', value: true, cls: okCls || 'primary' }]).then(v => v === true);
+
+  /* =================== HOME =================== */
+  function setCount(k) { return k === 'random' ? BANK.length : BANK.filter(q => String(q.set) === k).length; }
+
+  function renderHome() {
+    show('home');
+    const st = loadSettings();
+    // notices
+    let n = '';
+    if (!storageOK) n += '<div class="notice warn">Browser storage is unavailable (private mode or blocked). Progress lasts only while this tab is open.</div>';
+    if (!RAW.length) n += '<div class="notice warn">No question data loaded. Make sure <code>questions.js</code> is in the same folder as <code>index.html</code>.</div>';
+    if (ISSUES.length) n += '<div class="notice warn"><strong>' + ISSUES.length + ' question(s) skipped because of data errors:</strong><ul>' + ISSUES.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul></div>';
+    $('#homeNotices').innerHTML = n;
+
+    // form
+    $$('input[name=mode]').forEach(r => { r.checked = r.value === st.mode; });
+    const sel = $('#setSel');
+    sel.innerHTML = Object.keys(SET_LABELS).map(k => '<option value="' + k + '">' + esc(SET_LABELS[k]) + ' — ' + setCount(k) + ' available</option>').join('');
+    sel.value = st.setKey;
+    $('#minutes').value = st.minutes;
+    $('#threshold').value = st.threshold;
+    $('#shuffle').checked = st.shuffle;
+    $('#formMsg').textContent = '';
+    syncForm();
+
+    // resume
+    const s = loadSession(), rc = $('#resumeCard');
+    if (s) {
+      const answered = s.ids.filter(id => isAnswered(BY_ID[id], s.answers[id])).length;
+      rc.classList.remove('hidden');
+      rc.innerHTML = '<h2>Unfinished exam</h2><p style="margin:.2rem 0">' + esc(MODE_LABELS[s.mode]) + ' · ' + esc(SET_LABELS[s.setKey] || '') +
+        '</p><p class="hint" style="margin:.2rem 0 .75rem">' + answered + ' of ' + s.ids.length + ' answered' +
+        (s.mode === 'timed' ? ' · ' + fmtTime(s.remainingSec) + ' remaining' + (s.runningSince ? '' : ' (paused)') : '') + '</p>' +
+        '<div class="btn-row"><button type="button" class="btn primary" id="btnResume">Resume</button><button type="button" class="btn danger" id="btnDiscard">Discard</button></div>';
+      $('#btnResume').addEventListener('click', () => { S = loadSession(); if (S) enterExam(); });
+      $('#btnDiscard').addEventListener('click', async () => {
+        if (await confirmBox('Discard unfinished exam?', '<p>Your answers in this unfinished exam will be lost. This cannot be undone.</p>', 'Discard', 'danger')) { store.del(KEYS.session); renderHome(); }
+      });
+    } else { rc.classList.add('hidden'); rc.innerHTML = ''; }
+
+    // progress
+    const inc = getIncorrect().filter(id => BY_ID[id]);
+    const bySet = k => inc.filter(id => String(BY_ID[id].set) === k).length;
+    $('#progressBox').innerHTML =
+      '<div class="table-wrap"><table><tbody>' +
+      '<tr><th>Question bank</th><td>' + BANK.length + ' questions (Set 1: ' + setCount('1') + ', Set 2: ' + setCount('2') + ', Set 3: ' + setCount('3') + ')</td></tr>' +
+      '<tr><th>Incorrect to review</th><td>' + inc.length + ' (Set 1: ' + bySet('1') + ', Set 2: ' + bySet('2') + ', Set 3: ' + bySet('3') + ')</td></tr>' +
+      '</tbody></table></div>';
+    $('#btnLastReview').disabled = !store.get(KEYS.last, null);
+
+    // history
+    const hist = store.get(KEYS.history, []);
+    $('#historyBox').innerHTML = (Array.isArray(hist) && hist.length)
+      ? '<table><thead><tr><th>Date</th><th>Mode / Set</th><th>Score</th><th>Result</th></tr></thead><tbody>' +
+        hist.slice(0, 8).map(h => '<tr><td>' + esc(fmtDate(h.date)) + '</td><td>' + esc(MODE_LABELS[h.mode] || h.mode) + '<br><span class="hint">' + esc(SET_LABELS[h.setKey] || '') + '</span></td><td>' +
+          h.correct + '/' + h.total + ' (' + h.pct + '%)</td><td class="' + (h.passed ? 'ok' : 'bad') + '">' + (h.passed ? 'Pass' : 'Fail') + '</td></tr>').join('') +
+        '</tbody></table><p class="hint">Pass/fail uses the practice threshold that was set for that attempt.</p>'
+      : '<p class="hint">No completed exams yet.</p>';
+  }
+
+  function syncForm() {
+    const f = readForm();
+    $$('#modeList .mode').forEach(l => l.classList.toggle('sel', $('input', l).checked));
+    $('#minutesField').classList.toggle('hidden', f.mode !== 'timed');
+    let hint = '';
+    if (f.mode === 'timed') hint = 'Timed exams use up to ' + EXAM_SIZE + ' questions from the selected set.';
+    else if (f.mode === 'practice') hint = 'Practice uses every question in the selected set (Randomized: 60 random questions).';
+    else {
+      const inc = getIncorrect().filter(id => BY_ID[id]);
+      const c = f.setKey === 'random' ? inc.length : inc.filter(id => String(BY_ID[id].set) === f.setKey).length;
+      hint = 'Review uses your incorrect questions from this set ("Randomized" = all sets). Available now: ' + c + '.';
+    }
+    $('#setHint').textContent = hint;
+    store.set(KEYS.settings, f);
+  }
+
+  /* =================== SESSION START =================== */
+  function buildPool(mode, setKey) {
+    if (mode === 'review') {
+      let ids = getIncorrect().filter(id => BY_ID[id]);
+      if (setKey !== 'random') ids = ids.filter(id => String(BY_ID[id].set) === setKey);
+      return shuffle(ids);
+    }
+    if (setKey === 'random') return shuffle(BANK.map(q => q.id)).slice(0, EXAM_SIZE);
+    const ids = BANK.filter(q => String(q.set) === setKey).map(q => q.id);
+    return mode === 'timed' ? ids.slice(0, EXAM_SIZE) : ids;
+  }
+  function buildOrder(ids, shuffleOpts) {
+    const o = {};
+    ids.forEach(id => {
+      const q = BY_ID[id];
+      if (q.type === 'dragdrop') {
+        const base = q.dragdrop.items.map(i => i.id);
+        let sh = shuffle(base), tries = 0;
+        if (q.dragdrop.mode === 'order') { while (base.length > 1 && sh.join() === q.dragdrop.correctOrder.join() && tries++ < 10) sh = shuffle(base); }
+        o[id] = sh; // drag items always randomized; correctness is by id so mappings stay intact
+      } else {
+        const base = q.options.map(x => x.id);
+        o[id] = (shuffleOpts && q.shuffleOptions !== false) ? shuffle(base) : base;
+      }
+    });
+    return o;
+  }
+  function startSession(cfg, presetIds) {
+    const ids = presetIds ? presetIds.filter(id => BY_ID[id]) : buildPool(cfg.mode, cfg.setKey);
+    if (!ids.length) {
+      const msg = cfg.mode === 'review'
+        ? 'No incorrect answers recorded for this selection yet. Complete a Practice or Timed exam first.'
+        : (SET_LABELS[cfg.setKey] || 'This set') + ' has no questions yet. Questions will be added in Part 2.';
+      if ($('#screen-home').classList.contains('hidden')) renderHome();
+      $('#formMsg').textContent = msg; return false;
+    }
+    const secs = cfg.mode === 'timed' ? cfg.minutes * 60 : 0;
+    S = {
+      v: 1, mode: cfg.mode, setKey: cfg.setKey, ids, current: 0,
+      answers: {}, flagged: {}, checked: {}, order: buildOrder(ids, cfg.shuffle),
+      timeLimitSec: secs, remainingSec: secs, elapsedSec: 0, elapsedBase: 0, runningSince: Date.now(),
+      threshold: cfg.threshold, shuffle: cfg.shuffle, startedAt: new Date().toISOString()
+    };
+    ddSel = null;
+    saveSession();
+    enterExam();
+    return true;
+  }
+
+  /* =================== EXAM SCREEN =================== */
+  function enterExam() {
+    show('exam');
+    $('#topMode').textContent = MODE_LABELS[S.mode] + (SET_LABELS[S.setKey] ? ' · ' + SET_LABELS[S.setKey] : '');
+    $('#timer').classList.remove('hidden');
+    $('#btnCheck').classList.toggle('hidden', S.mode === 'timed');
+    $('#btnSubmitExam').textContent = S.mode === 'timed' ? 'Submit Exam' : 'Finish Session';
+    $('#legend').innerHTML = S.mode === 'timed'
+      ? '<span><i class="sw a"></i>Answered</span><span><i class="sw u"></i>Unanswered</span><span><i class="sw f"></i>Flagged</span>'
+      : '<span><i class="sw c"></i>Correct</span><span><i class="sw w"></i>Incorrect</span><span><i class="sw a"></i>Answered (not submitted)</span><span><i class="sw u"></i>Unanswered</span><span><i class="sw f"></i>Flagged</span>';
+    if (!S.runningSince) { S.runningSince = Date.now(); saveSession(); } // resume after an explicit pause
+    syncClock(S);
+    $('#btnExit').textContent = S.mode === 'timed' ? 'Pause & Exit to Home' : 'Save & Exit to Home';
+    renderTimer();
+    renderQuestion(true);
+    startTimer();
+    if (S.mode === 'timed' && S.remainingSec <= 0) finishSession(true);
+  }
+
+  function renderQuestion(focusStem, focusSel) {
+    const id = S.ids[S.current], q = BY_ID[id], a = S.answers[id];
+    const locked = S.mode !== 'timed' && !!S.checked[id];
+    let h = '<div class="q-head"><div><strong>Question ' + (S.current + 1) + ' of ' + S.ids.length + '</strong> ' +
+      (S.flagged[id] ? '<span class="tag flag">Flagged</span>' : '') + '</div><div>' +
+      (S.mode !== 'timed' ? (q.domain ? '<span class="tag">' + esc(q.domain) + '</span>' : '') + (q.difficulty ? '<span class="tag">' + esc(q.difficulty) + '</span>' : '') : '') +
+      '</div></div>';
+    if (q.scenario) h += '<div class="scenario"><div class="lbl">Scenario</div>' + fmt(q.scenario) + '</div>';
+    h += '<div class="q-text" id="qText" tabindex="-1">' + fmt(q.question) + '</div>';
+    if (locked) {
+      const ok = isCorrect(q, a);
+      h += '<div class="fb ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ Correct' : '✗ Incorrect') + '</div>';
+      h += answerView(q, a, S.order[id]) + explanationHTML(q);
+    } else {
+      h += '<div class="instr">' + instruction(q) + '</div>' + inputView(q, a, S.order[id]);
+    }
+    const card = $('#qCard');
+    card.innerHTML = h;
+    if (!locked) bindInputs(q);
+    updateControls();
+    renderNav();
+    if (focusSel) { const el = $(focusSel, card); if (el) el.focus(); }
+    else if (focusStem) { const st = $('#qText'); if (st) st.focus({ preventScroll: true }); }
+  }
+
+  function inputView(q, a, order) {
+    if (q.type === 'dragdrop') return ddView(q, a || {}, order);
+    const multi = q.type === 'multiple', sel = Array.isArray(a) ? a : [], n = needCount(q), full = multi && sel.length >= n;
+    let h = '<div class="opts" role="' + (multi ? 'group' : 'radiogroup') + '" aria-labelledby="qText">';
+    order.forEach((oid, i) => {
+      const chk = sel.includes(oid), dis = full && !chk;
+      h += '<label class="opt' + (chk ? ' chk' : '') + (dis ? ' disabled' : '') + '"><input type="' + (multi ? 'checkbox' : 'radio') + '" name="ans" value="' + esc(oid) + '"' +
+        (chk ? ' checked' : '') + (dis ? ' disabled' : '') + '><span class="letter">' + String.fromCharCode(65 + i) + '.</span><span class="otext">' + fmt(optText(q, oid)) + '</span></label>';
+    });
+    h += '</div>';
+    if (multi) h += '<div class="hint" id="selCount" aria-live="polite">Selected ' + sel.length + ' of ' + n + '</div>';
+    return h;
+  }
+
+  function ddView(q, a, order) {
+    const slots = ddSlots(q), placed = new Set(Object.values(a));
+    const selHere = ddSel && ddSel.qid === q.id;
+    let h = '<div class="dd' + (selHere ? ' has-sel' : '') + '">';
+    slots.forEach(s => {
+      const it = a[s.id];
+      h += '<div class="dd-row"><div class="dd-label">' + fmt(s.label) + '</div><div class="dd-drop' + (it ? ' filled' : '') + '" data-slot="' + esc(s.id) + '" tabindex="0" role="button" aria-label="' +
+        esc(s.label) + ': ' + (it ? esc(itemText(q, it)) : 'empty') + '">' + (it ? chip(q, it) : '<span class="placeholder">Drop item here</span>') + '</div></div>';
+    });
+    const bank = order.filter(id => !placed.has(id));
+    h += '<div class="dd-bank-head"><strong>Answer bank</strong><span class="hint">Drag an item into a box, or tap an item and then tap a box. To remove a placed item, select it and then select the bank.</span></div>' +
+      '<div class="dd-bank" data-slot="__bank" tabindex="0" role="button" aria-label="Answer bank. Select to return the selected item">' +
+      (bank.length ? bank.map(id => chip(q, id)).join('') : '<span class="placeholder">All items placed</span>') + '</div>' +
+      '<div class="btn-row" style="margin-top:.5rem"><button type="button" class="btn small" data-dd-reset>Reset placements</button>' +
+      (selHere ? '<span class="hint" aria-live="polite">Selected: <strong>' + esc(itemText(q, ddSel.item)) + '</strong>. Now choose a box.</span>' : '') + '</div></div>';
+    return h;
+  }
+  function chip(q, id) {
+    const sel = ddSel && ddSel.qid === q.id && ddSel.item === id;
+    return '<button type="button" class="chip' + (sel ? ' selected' : '') + '" draggable="' + (FINE_POINTER ? 'true' : 'false') + '" data-item="' + esc(id) + '" aria-pressed="' + sel + '">' + fmt(itemText(q, id)) + '</button>';
+  }
+
+  function bindInputs(q) {
+    const card = $('#qCard');
+    if (q.type !== 'dragdrop') {
+      card.querySelectorAll('input[name=ans]').forEach(inp => inp.addEventListener('change', () => {
+        const order = S.order[q.id];
+        const checked = $$('input[name=ans]:checked', card).map(x => x.value);
+        S.answers[q.id] = order.filter(id => checked.includes(id));
+        if (!S.answers[q.id].length) delete S.answers[q.id];
+        saveSession();
+        const sel = S.answers[q.id] || [], n = needCount(q), full = q.type === 'multiple' && sel.length >= n;
+        $$('label.opt', card).forEach(l => {
+          const i = $('input', l), dis = full && !i.checked;
+          i.disabled = dis; l.classList.toggle('disabled', dis); l.classList.toggle('chk', i.checked);
+        });
+        const sc = $('#selCount'); if (sc) sc.textContent = 'Selected ' + sel.length + ' of ' + n;
+        updateControls(); renderNav();
+      }));
+      return;
+    }
+    const root = $('.dd', card);
+    const slotOf = item => { const a = S.answers[q.id] || {}; return Object.keys(a).find(k => a[k] === item) || null; };
+    const commit = focusSel => { saveSession(); renderQuestion(false, focusSel); };
+    const place = (item, slot) => {
+      const a = Object.assign({}, S.answers[q.id] || {});
+      const src = Object.keys(a).find(k => a[k] === item);
+      ddSel = null;
+      if (src === slot) return commit('[data-slot="' + cssEsc(slot) + '"]');
+      const occ = a[slot];
+      a[slot] = item;
+      if (src) { if (occ) a[src] = occ; else delete a[src]; }
+      S.answers[q.id] = a;
+      commit('[data-slot="' + cssEsc(slot) + '"]');
+    };
+    const remove = item => {
+      const a = Object.assign({}, S.answers[q.id] || {});
+      Object.keys(a).forEach(k => { if (a[k] === item) delete a[k]; });
+      if (Object.keys(a).length) S.answers[q.id] = a; else delete S.answers[q.id];
+      ddSel = null; commit('[data-slot="__bank"]');
+    };
+    const activate = (chipEl, zoneEl) => {
+      const zoneId = zoneEl ? zoneEl.dataset.slot : null;
+      if (chipEl) {
+        const item = chipEl.dataset.item;
+        if (ddSel && ddSel.qid === q.id && ddSel.item !== item) {
+          if (zoneId && zoneId !== '__bank') return place(ddSel.item, zoneId);
+          if (zoneId === '__bank' && slotOf(ddSel.item)) return remove(ddSel.item);
+        }
+        ddSel = (ddSel && ddSel.qid === q.id && ddSel.item === item) ? null : { qid: q.id, item };
+        return renderQuestion(false, '[data-item="' + cssEsc(item) + '"]');
+      }
+      if (zoneEl && ddSel && ddSel.qid === q.id) {
+        if (zoneId === '__bank') { if (slotOf(ddSel.item)) remove(ddSel.item); else { ddSel = null; renderQuestion(false, '[data-slot="__bank"]'); } }
+        else place(ddSel.item, zoneId);
+      }
+    };
+    root.addEventListener('click', e => {
+      if (e.target.closest('[data-dd-reset]')) { delete S.answers[q.id]; ddSel = null; commit(); return; }
+      activate(e.target.closest('.chip'), e.target.closest('[data-slot]'));
+    });
+    root.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-slot]')) { e.preventDefault(); activate(null, e.target); }
+      if (e.key === 'Escape' && ddSel) { ddSel = null; renderQuestion(false); }
+    });
+    // native drag and drop (desktop)
+    root.addEventListener('dragstart', e => {
+      const c = e.target.closest && e.target.closest('.chip'); if (!c) return;
+      e.dataTransfer.setData('text/plain', c.dataset.item);
+      e.dataTransfer.effectAllowed = 'move';
+      c.classList.add('dragging');
+    });
+    root.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('.chip'); if (c) c.classList.remove('dragging'); $$('.over', root).forEach(z => z.classList.remove('over')); });
+    root.addEventListener('dragover', e => {
+      const z = e.target.closest('[data-slot]'); if (!z) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+      $$('.over', root).forEach(x => { if (x !== z) x.classList.remove('over'); });
+      z.classList.add('over');
+    });
+    root.addEventListener('dragleave', e => { const z = e.target.closest('[data-slot]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
+    root.addEventListener('drop', e => {
+      const z = e.target.closest('[data-slot]'); if (!z) return;
+      e.preventDefault();
+      const item = e.dataTransfer.getData('text/plain');
+      if (!item || !q.dragdrop.items.some(i => i.id === item)) return;
+      if (z.dataset.slot === '__bank') { if (slotOf(item)) remove(item); }
+      else place(item, z.dataset.slot);
+    });
+    // touch drag and drop (Android / phones): press and hold an item briefly, then drag it.
+    // A quick swipe still scrolls the page, and a quick tap still uses tap-to-select / tap-to-place.
+    const TD_HOLD = 200, TD_SLOP = 10, TD_EDGE = 80;
+    let td = null;
+    const zoneAt = (x, y) => { const el = document.elementFromPoint(x, y); const z = el && el.closest('[data-slot]'); return z && root.contains(z) ? z : null; };
+    const tdHighlight = () => { const z = zoneAt(td.x, td.y); $$('.over', root).forEach(x => { if (x !== z) x.classList.remove('over'); }); if (z) z.classList.add('over'); };
+    const tdGhost = () => { const g = td.ghost; g.style.transform = 'translate(' + Math.round(td.x - g.offsetWidth / 2) + 'px,' + Math.round(td.y - g.offsetHeight - 14) + 'px)'; };
+    const tdClear = () => {
+      if (!td) return;
+      clearTimeout(td.timer); cancelAnimationFrame(td.raf);
+      if (td.ghost) td.ghost.remove();
+      td.chip.classList.remove('dragging');
+      $$('.over', root).forEach(x => x.classList.remove('over'));
+      td = null;
+    };
+    const tdScroll = () => {
+      if (!td || !td.active) return;
+      let dy = 0;
+      if (td.y < TD_EDGE + 40) dy = -Math.min(30, Math.ceil((TD_EDGE + 40 - td.y) / 3));
+      else if (td.y > window.innerHeight - TD_EDGE) dy = Math.min(30, Math.ceil((td.y - (window.innerHeight - TD_EDGE)) / 3));
+      if (dy) { window.scrollBy(0, dy); tdHighlight(); }
+      td.raf = requestAnimationFrame(tdScroll);
+    };
+    root.addEventListener('touchstart', e => {
+      tdClear();
+      const c = e.target.closest('.chip');
+      if (!c || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      td = { chip: c, item: c.dataset.item, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, active: false, moved: false, ghost: null, raf: 0 };
+      td.timer = setTimeout(() => {
+        if (!td) return;
+        td.active = true;
+        const g = td.chip.cloneNode(true);
+        g.className = 'chip drag-ghost'; g.removeAttribute('id'); g.setAttribute('aria-hidden', 'true');
+        g.style.width = Math.min(Math.ceil(td.chip.getBoundingClientRect().width) + 2, window.innerWidth - 16) + 'px';
+        document.body.appendChild(g); td.ghost = g;
+        td.chip.classList.add('dragging');
+        tdGhost(); tdHighlight(); tdScroll();
+      }, TD_HOLD);
+    }, { passive: true });
+    root.addEventListener('touchmove', e => {
+      if (!td) return;
+      const t = e.touches[0]; td.x = t.clientX; td.y = t.clientY;
+      const far = Math.hypot(td.x - td.x0, td.y - td.y0) > TD_SLOP;
+      if (!td.active) { if (far) tdClear(); return; } // finger moved before the hold: it's a scroll
+      if (far) td.moved = true;
+      e.preventDefault();
+      tdGhost(); tdHighlight();
+    }, { passive: false });
+    root.addEventListener('touchend', e => {
+      if (!td) return;
+      const d = td;
+      tdClear();
+      if (!d.active || !d.moved) return; // plain tap: the click handler does tap-to-select / tap-to-place
+      e.preventDefault(); // stop the synthetic click after a drag
+      const z = zoneAt(d.x, d.y);
+      if (!z) return;
+      if (z.dataset.slot === '__bank') { if (slotOf(d.item)) remove(d.item); }
+      else place(d.item, z.dataset.slot);
+    }, { passive: false });
+    root.addEventListener('touchcancel', tdClear);
+    root.addEventListener('contextmenu', e => { if (e.target.closest('.chip')) e.preventDefault(); });
+  }
+
+  function updateControls() {
+    const id = S.ids[S.current], q = BY_ID[id];
+    $('#btnPrev').disabled = S.current === 0;
+    $('#btnNext').disabled = S.current === S.ids.length - 1;
+    const fl = !!S.flagged[id];
+    const bf = $('#btnFlag');
+    bf.classList.toggle('flagon', fl); bf.setAttribute('aria-pressed', String(fl));
+    bf.innerHTML = fl ? '&#9873; Unflag' : '&#9873; Flag for Review';
+    if (S.mode !== 'timed') {
+      const locked = !!S.checked[id];
+      $('#btnCheck').disabled = locked || !isComplete(q, S.answers[id]);
+      $('#btnCheck').textContent = locked ? 'Answer Submitted' : 'Submit Answer';
+    }
+  }
+
+  function renderNav() {
+    let ans = 0, fl = 0;
+    $('#navGrid').innerHTML = S.ids.map((id, i) => {
+      const q = BY_ID[id], a = S.answers[id];
+      let cls = 'nav-btn', status;
+      const answered = isAnswered(q, a);
+      if (answered) ans++;
+      if (S.mode !== 'timed' && S.checked[id]) { const ok = isCorrect(q, a); cls += ok ? ' correct' : ' wrong'; status = ok ? 'correct' : 'incorrect'; }
+      else if (answered) { cls += ' answered'; status = 'answered'; }
+      else status = 'unanswered';
+      if (S.flagged[id]) { cls += ' flagged'; fl++; status += ', flagged'; }
+      if (i === S.current) cls += ' current';
+      return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="Question ' + (i + 1) + ', ' + status + '"' + (i === S.current ? ' aria-current="true"' : '') + '>' + (i + 1) + '</button>';
+    }).join('');
+    $('#navSum').textContent = 'Answered ' + ans + ' · Unanswered ' + (S.ids.length - ans) + ' · Flagged ' + fl;
+  }
+
+  function goTo(i) {
+    if (!S) return;
+    i = clampInt(i, 0, S.ids.length - 1, S.current);
+    if (i === S.current) return;
+    S.current = i; ddSel = null; saveSession(); renderQuestion(true);
+  }
+
+  async function checkAnswer() {
+    const id = S.ids[S.current], q = BY_ID[id], a = S.answers[id];
+    if (S.mode === 'timed' || S.checked[id] || !isComplete(q, a)) return;
+    S.checked[id] = true;
+    markResult(id, isCorrect(q, a));
+    saveSession();
+    renderQuestion(true);
+  }
+
+  async function requestSubmit() {
+    if (!S) return;
+    const unanswered = S.ids.filter(id => !isAnswered(BY_ID[id], S.answers[id])).length;
+    const flagged = S.ids.filter(id => S.flagged[id]).length;
+    let body;
+    if (S.mode === 'timed') {
+      body = '<p>You cannot change your answers after submitting.</p><ul>' +
+        '<li>Unanswered: <strong>' + unanswered + '</strong> (scored as incorrect)</li><li>Flagged for review: <strong>' + flagged + '</strong></li></ul>';
+    } else {
+      const notChecked = S.ids.filter(id => !S.checked[id]).length;
+      body = '<p>End this session and view results?</p><ul><li>Questions not submitted: <strong>' + notChecked + '</strong> (scored as incorrect)</li></ul>';
+    }
+    if (await confirmBox(S.mode === 'timed' ? 'Submit exam?' : 'Finish session?', body, S.mode === 'timed' ? 'Submit Exam' : 'Finish')) finishSession(false);
+  }
+
+  /* =================== TIMER =================== */
+  /* The clock is wall-clock based: elapsed = elapsedBase + (now - runningSince).
+     Refreshing or closing the page does NOT stop it. Only the explicit
+     "Pause & Exit" button pauses it (runningSince = null). */
+  function syncClock(s) {
+    const run = s.runningSince ? Math.max(0, (Date.now() - s.runningSince) / 1000) : 0;
+    let el = s.elapsedBase + run;
+    if (s.mode === 'timed') { el = Math.min(el, s.timeLimitSec); s.remainingSec = Math.max(0, s.timeLimitSec - el); }
+    s.elapsedSec = el;
+    return s;
+  }
+  function pauseClock(s) { syncClock(s); s.elapsedBase = s.elapsedSec; s.runningSince = null; }
+  function startTimer() {
+    stopTimer();
+    timerHandle = setInterval(() => {
+      if (!S) return stopTimer();
+      syncClock(S);
+      saveSession();
+      renderTimer();
+      if (S.mode === 'timed' && S.remainingSec <= 0) finishSession(true);
+    }, 1000);
+  }
+  function stopTimer() { if (timerHandle) clearInterval(timerHandle); timerHandle = null; }
+  function renderTimer() {
+    const t = $('#timer');
+    if (!S) return;
+    if (S.mode === 'timed') {
+      t.textContent = 'Time left ' + fmtTime(S.remainingSec);
+      t.classList.toggle('low', S.remainingSec <= 300);
+      t.setAttribute('aria-label', 'Time remaining ' + fmtTime(S.remainingSec));
+    } else {
+      t.textContent = 'Elapsed ' + fmtTime(S.elapsedSec);
+      t.classList.remove('low');
+    }
+  }
+
+  /* =================== FINISH / RESULTS =================== */
+  function finishSession(auto) {
+    if (!S) return;
+    stopTimer();
+    if (modalCloser) modalCloser(null);
+    syncClock(S);
+    if (S.mode !== 'timed') { // Practice/Review: only submitted answers count; unsubmitted = unanswered
+      const kept = {}; S.ids.forEach(id => { if (S.checked[id] && S.answers[id]) kept[id] = S.answers[id]; }); S.answers = kept;
+    }
+    const rows = S.ids.map(id => { const q = BY_ID[id], a = S.answers[id]; return { id, answered: isAnswered(q, a), correct: isCorrect(q, a) }; });
+    if (S.mode === 'timed') {
+      const inc = new Set(getIncorrect());
+      rows.forEach(r => { if (r.correct) inc.delete(r.id); else inc.add(r.id); });
+      setIncorrect(Array.from(inc));
+    }
+    const total = rows.length, correct = rows.filter(r => r.correct).length, unanswered = rows.filter(r => !r.answered).length;
+    const pct = total ? Math.round((correct / total) * 1000) / 10 : 0;
+    const result = {
+      id: 'R' + Date.now(), date: new Date().toISOString(), mode: S.mode, setKey: S.setKey,
+      total, correct, incorrect: total - correct, unanswered, pct,
+      timeUsedSec: Math.round(S.elapsedSec), timeLimitSec: S.timeLimitSec, threshold: S.threshold, passed: pct >= S.threshold,
+      autoSubmitted: !!auto, shuffle: S.shuffle,
+      ids: S.ids, answers: S.answers, order: S.order, flagged: S.flagged, checked: S.checked
+    };
+    store.set(KEYS.last, result);
+    const hist = store.get(KEYS.history, []);
+    const summary = {}; ['id', 'date', 'mode', 'setKey', 'total', 'correct', 'incorrect', 'unanswered', 'pct', 'timeUsedSec', 'threshold', 'passed'].forEach(k => { summary[k] = result[k]; });
+    store.set(KEYS.history, [summary].concat(Array.isArray(hist) ? hist : []).slice(0, 25));
+    store.del(KEYS.session);
+    S = null; ddSel = null;
+    renderResults();
+    if (auto) modal('Time is up', '<p>Your exam was submitted automatically when the timer reached zero.</p>', [{ label: 'View results', value: true, cls: 'primary' }]);
+  }
+
+  function renderResults() {
+    const r = store.get(KEYS.last, null);
+    if (!r) return renderHome();
+    show('results');
+    const dom = {};
+    r.ids.forEach(id => {
+      const q = BY_ID[id]; if (!q) return;
+      const d = q.domain || 'General';
+      dom[d] = dom[d] || { t: 0, c: 0 }; dom[d].t++;
+      if (isCorrect(q, r.answers[id])) dom[d].c++;
+    });
+    const incCount = r.ids.filter(id => BY_ID[id] && !isCorrect(BY_ID[id], r.answers[id])).length;
+    $('#resultsBox').innerHTML =
+      '<h1>Results</h1><p class="sub">' + esc(MODE_LABELS[r.mode]) + ' · ' + esc(SET_LABELS[r.setKey] || '') + ' · ' + esc(fmtDate(r.date)) + (r.autoSubmitted ? ' · auto-submitted (time expired)' : '') + '</p>' +
+      '<div class="verdict ' + (r.passed ? 'pass' : 'fail') + '">' + (r.passed ? 'PASS' : 'FAIL') + ' — ' + r.pct + '%</div>' +
+      '<p class="hint">Practice threshold: ' + r.threshold + '%. This is a practice setting, <strong>not</strong> the official CCAO-F passing score.</p>' +
+      '<div class="stats">' +
+      stat('Total questions', r.total) + stat('Correct', r.correct) + stat('Incorrect', r.incorrect + (r.unanswered ? '<div class="k">incl. ' + r.unanswered + ' unanswered</div>' : '')) +
+      stat('Score', r.pct + '%') + stat('Time used', fmtTime(r.timeUsedSec) + (r.timeLimitSec ? '<div class="k">of ' + fmtTime(r.timeLimitSec) + '</div>' : '')) +
+      '</div>' +
+      '<h3>By domain</h3><div class="table-wrap"><table><thead><tr><th>Domain</th><th>Correct</th><th>%</th></tr></thead><tbody>' +
+      Object.keys(dom).sort().map(d => '<tr><td>' + esc(d) + '</td><td>' + dom[d].c + ' / ' + dom[d].t + '</td><td>' + Math.round(dom[d].c / dom[d].t * 100) + '%</td></tr>').join('') +
+      '</tbody></table></div>' +
+      '<div class="btn-row" style="margin-top:1.25rem">' +
+      '<button type="button" class="btn primary" id="rAll">Review All Answers</button>' +
+      '<button type="button" class="btn" id="rInc"' + (incCount ? '' : ' disabled') + '>Review Incorrect Answers (' + incCount + ')</button>' +
+      '<button type="button" class="btn" id="rRestart">Restart Exam</button>' +
+      '<button type="button" class="btn" id="rHome">Return to Home</button></div>';
+    $('#rAll').addEventListener('click', () => renderReview('all'));
+    $('#rInc').addEventListener('click', () => renderReview('incorrect'));
+    $('#rHome').addEventListener('click', renderHome);
+    $('#rRestart').addEventListener('click', () => restartFrom(r));
+    $('#rAll').focus();
+  }
+  const stat = (k, v) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + esc(k) + '</div></div>';
+
+  async function restartFrom(r) {
+    const pool = r.mode === 'review' ? buildPool('review', r.setKey) : r.ids.filter(id => BY_ID[id]);
+    if (!pool.length) { renderHome(); startSession({ mode: r.mode, setKey: r.setKey }, []); return; }
+    if (loadSession() && !(await confirmBox('Replace unfinished exam?', '<p>Restarting will discard your other unfinished exam.</p>', 'Restart', 'danger'))) return;
+    const cfg = { mode: r.mode, setKey: r.setKey, minutes: Math.max(1, Math.round((r.timeLimitSec || DEFAULTS.minutes * 60) / 60)), threshold: r.threshold, shuffle: r.shuffle !== false };
+    store.del(KEYS.session);
+    startSession(cfg, pool);
+  }
+
+  /* =================== REVIEW =================== */
+  function renderReview(filter) {
+    const r = store.get(KEYS.last, null);
+    if (!r) return renderHome();
+    reviewFilter = filter || reviewFilter;
+    show('review');
+    $$('.filters [data-filter]').forEach(b => { const on = b.dataset.filter === reviewFilter; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const list = r.ids.map((id, i) => ({ id, i, q: BY_ID[id] })).filter(x => x.q).filter(x => {
+      if (reviewFilter === 'incorrect') return !isCorrect(x.q, r.answers[x.id]);
+      if (reviewFilter === 'flagged') return !!(r.flagged && r.flagged[x.id]);
+      return true;
+    });
+    $('#reviewList').innerHTML = list.length ? list.map(x => {
+      const a = r.answers[x.id], ok = isCorrect(x.q, a), ans = isAnswered(x.q, a);
+      const order = (r.order && r.order[x.id]) || defaultOrder(x.q);
+      return '<div class="card"><div class="q-head"><div><strong>Question ' + (x.i + 1) + '</strong> ' +
+        '<span class="tag ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'Correct' : (ans ? 'Incorrect' : 'Unanswered')) + '</span>' +
+        (r.flagged && r.flagged[x.id] ? '<span class="tag flag">Flagged</span>' : '') + '</div><div>' +
+        (x.q.domain ? '<span class="tag">' + esc(x.q.domain) + '</span>' : '') + (x.q.difficulty ? '<span class="tag">' + esc(x.q.difficulty) + '</span>' : '') +
+        '<span class="tag">' + esc(x.q.id) + '</span></div></div>' +
+        (x.q.scenario ? '<div class="scenario"><div class="lbl">Scenario</div>' + fmt(x.q.scenario) + '</div>' : '') +
+        '<div class="q-text">' + fmt(x.q.question) + '</div>' + answerView(x.q, a, order) + explanationHTML(x.q) + '</div>';
+    }).join('') : '<div class="card"><p class="hint">No questions match this filter.</p></div>';
+  }
+
+  /* =================== STATIC ANSWER + EXPLANATION VIEWS =================== */
+  function answerView(q, a, order) {
+    order = order || defaultOrder(q);
+    if (q.type === 'dragdrop') {
+      const k = ddKey(q), ans = a || {};
+      return '<div class="table-wrap"><table><thead><tr><th>' + (q.dragdrop.mode === 'order' ? 'Position' : 'Box') + '</th><th>Your answer</th><th>Correct answer</th><th></th></tr></thead><tbody>' +
+        ddSlots(q).map(s => {
+          const ok = ans[s.id] === k[s.id];
+          return '<tr><td>' + fmt(s.label) + '</td><td>' + (ans[s.id] ? fmt(itemText(q, ans[s.id])) : '<span class="hint">—</span>') + '</td><td>' + fmt(itemText(q, k[s.id])) +
+            '</td><td class="' + (ok ? 'ok' : 'bad') + '" aria-label="' + (ok ? 'correct' : 'incorrect') + '">' + (ok ? '✓' : '✗') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    const sel = Array.isArray(a) ? a : [];
+    let h = '<div class="opts av">';
+    order.forEach((oid, i) => {
+      const isC = q.correct.includes(oid), isS = sel.includes(oid);
+      const marks = []; if (isS) marks.push('Your answer'); if (isC) marks.push('Correct');
+      h += '<div class="opt' + (isC ? ' is-correct' : (isS ? ' is-wrong' : '')) + '"><span class="mark" aria-hidden="true">' + (isC ? '✓' : (isS ? '✗' : '')) + '</span>' +
+        '<span class="letter">' + String.fromCharCode(65 + i) + '.</span><span class="otext">' + fmt(optText(q, oid)) + '</span>' +
+        (marks.length ? '<span class="tag">' + marks.join(' · ') + '</span>' : '') + '</div>';
+    });
+    h += '</div>';
+    if (!sel.length) h += '<div class="hint">Not answered.</div>';
+    return h;
+  }
+
+  function explLabel(q, key) {
+    if (q.type !== 'dragdrop') return optText(q, key) || key;
+    const it = q.dragdrop.items.find(x => x.id === key); if (it) return it.text;
+    const t = (q.dragdrop.targets || []).find(x => x.id === key); if (t) return t.text;
+    return key;
+  }
+  function explanationHTML(q) {
+    let h = '<div class="expl"><h4>Correct answer</h4>';
+    if (q.type === 'dragdrop') {
+      const k = ddKey(q);
+      h += '<ul>' + ddSlots(q).map(s => '<li>' + fmt(s.label) + ' → <strong>' + fmt(itemText(q, k[s.id])) + '</strong></li>').join('') + '</ul>';
+    } else {
+      h += '<ul>' + q.correct.map(c => '<li><strong>' + fmt(optText(q, c)) + '</strong></li>').join('') + '</ul>';
+    }
+    h += '<h4>Why this is correct</h4><p>' + fmt(q.explanation) + '</p>';
+    const ie = q.incorrectExplanations && typeof q.incorrectExplanations === 'object' ? Object.keys(q.incorrectExplanations) : [];
+    if (ie.length) {
+      h += '<h4>' + (q.type === 'dragdrop' ? 'Common mistakes' : 'Why the other choices are incorrect') + '</h4><ul>' +
+        ie.map(k => '<li><strong>' + fmt(explLabel(q, k)) + '</strong> — ' + fmt(q.incorrectExplanations[k]) + '</li>').join('') + '</ul>';
+    }
+    if (q.concept) h += '<h4>Claude / Anthropic concept</h4><p>' + fmt(q.concept) + '</p>';
+    if (q.example) h += '<h4>Practical example</h4><div class="ex">' + fmt(q.example) + '</div>';
+    return h + '</div>';
+  }
+
+  /* =================== EVENTS =================== */
+  $('#modeList').addEventListener('change', syncForm);
+  ['#setSel', '#minutes', '#threshold', '#shuffle'].forEach(s => $(s).addEventListener('change', syncForm));
+  $('#startForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = readForm();
+    $('#minutes').value = f.minutes; $('#threshold').value = f.threshold;
+    $('#formMsg').textContent = '';
+    const pool = buildPool(f.mode, f.setKey);
+    if (!pool.length) { startSession(f, []); return; } // shows "no questions" message, keeps any unfinished exam
+    if (loadSession() && !(await confirmBox('Start a new exam?', '<p>You have an unfinished exam. Starting a new one will discard it.</p>', 'Discard & Start', 'danger'))) return;
+    store.del(KEYS.session);
+    startSession(f, pool);
+  });
+  $('#btnPrev').addEventListener('click', () => goTo(S.current - 1));
+  $('#btnNext').addEventListener('click', () => goTo(S.current + 1));
+  $('#btnFlag').addEventListener('click', () => {
+    const id = S.ids[S.current];
+    if (S.flagged[id]) delete S.flagged[id]; else S.flagged[id] = true;
+    saveSession(); renderQuestion(false, '#btnFlag');
+    $('#btnFlag').focus();
+  });
+  $('#btnCheck').addEventListener('click', checkAnswer);
+  $('#btnSubmitExam').addEventListener('click', requestSubmit);
+  $('#navGrid').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) goTo(parseInt(b.dataset.i, 10)); });
+  $('#btnExit').addEventListener('click', async () => {
+    const timed = S.mode === 'timed';
+    const msg = timed ? '<p>Your answers are saved and the timer will <strong>pause</strong> until you resume from the Home screen.</p><p class="hint">Note: refreshing or closing the page does not pause the timer. Only this button does.</p>' : '<p>Your progress is saved. You can resume from the Home screen.</p>';
+    if (await confirmBox(timed ? 'Pause and exit?' : 'Save and exit?', msg, timed ? 'Pause & Exit' : 'Save & Exit')) { pauseClock(S); saveSession(); stopTimer(); S = null; ddSel = null; renderHome(); }
+  });
+  $('#btnReviewBack').addEventListener('click', renderResults);
+  $('#btnReviewHome').addEventListener('click', renderHome);
+  $$('.filters [data-filter]').forEach(b => b.addEventListener('click', () => renderReview(b.dataset.filter)));
+  $('#btnLastReview').addEventListener('click', renderResults);
+  $('#btnClearIncorrect').addEventListener('click', async () => {
+    if (await confirmBox('Clear incorrect list?', '<p>This removes every question from the Review Incorrect Answers list.</p>', 'Clear', 'danger')) { setIncorrect([]); renderHome(); toast('Incorrect list cleared.'); }
+  });
+  $('#btnClearAll').addEventListener('click', async () => {
+    if (await confirmBox('Clear all saved data?', '<p>This deletes unfinished exams, results history, the incorrect list and settings in this browser.</p>', 'Delete everything', 'danger')) {
+      Object.values(KEYS).forEach(k => store.del(k)); renderHome(); toast('All saved data cleared.');
+    }
+  });
+  window.addEventListener('beforeunload', e => { if (S) { saveSession(); e.preventDefault(); e.returnValue = ''; } });
+
+  /* =================== ANDROID / MOBILE SUPPORT =================== */
+  const onScreen = n => !$('#screen-' + n).classList.contains('hidden');
+  // Android Back button. Returns true when the app handled it; false on Home lets Android close the app.
+  window.ccaofBack = function () {
+    try {
+      if (!$('#modal').classList.contains('hidden') && modalCloser) { modalCloser(null); return true; }
+      if (onScreen('review')) { renderResults(); return true; }
+      if (onScreen('results')) { renderHome(); return true; }
+      if (onScreen('exam') && S) {
+        if (ddSel) { ddSel = null; renderQuestion(false); return true; }
+        $('#btnExit').click(); // existing "Save & Exit" / "Pause & Exit" confirmation
+        return true;
+      }
+    } catch (e) { /* fall through */ }
+    return false;
+  };
+  // Called when the app returns to the foreground: recalculate the timer from the saved timestamps.
+  window.ccaofResume = function () {
+    if (!S) return;
+    syncClock(S); renderTimer(); saveSession();
+    if (S.mode === 'timed' && S.remainingSec <= 0) finishSession(true);
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S) saveSession(); } else window.ccaofResume(); });
+  window.addEventListener('pagehide', () => { if (S) saveSession(); });
+  // On-screen keyboard: keep the focused field visible, and make the keyboard's Done/Go key
+  // close the keyboard instead of starting an exam.
+  const keepVisible = el => setTimeout(() => { if (document.activeElement === el) el.scrollIntoView({ block: 'center' }); }, 300);
+  document.addEventListener('focusin', e => { if (e.target.matches('input[type=number], select')) keepVisible(e.target); });
+  window.addEventListener('resize', () => { const el = document.activeElement; if (el && el.matches && el.matches('input[type=number]')) keepVisible(el); });
+  ['#minutes', '#threshold'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); syncForm(); } }));
+
+  /* =================== INIT =================== */
+  S = loadSession();
+  if (S && S.runningSince) { enterExam(); if (S) toast('Unfinished exam restored.'); }
+  else if (S) { S = null; renderHome(); } // paused with "Pause & Exit": stay paused until Resume is tapped
+  else { store.del(KEYS.session); renderHome(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+CCAO-F EXAM SIMULATOR - ANDROID VERSION - TEST REPORT
+Date: 17 Dec 2026
+
+WHAT WAS TESTED
+Automated tests ran the exact files bundled in the APK (app/src/main/assets/www) in
+Chromium (the engine behind Android System WebView), with Android phone emulation:
+touch events, mobile viewport, Android WebView user agent. The files were served from
+the same https://appassets.androidplatform.net origin that WebViewAssetLoader uses. All
+other network requests were blocked and recorded. 'Closing and reopening the app' was
+simulated by destroying the browser context and starting a new one. In the worst-case
+tests, localStorage was also wiped, so progress had to come back from the native
+backup copy (a mock of NativeStore). Timer tests used a controlled clock.
+
+RESULT: 83/83 checks passed
+
+PASS  1a questions.js bundled in APK assets is byte-identical to the original
+PASS  1b 180 questions with IDs Q001-Q180 in order
+PASS  1c sets are 60/60/60
+PASS  1d every question has an explanation
+PASS  1e app shows 180 questions (60/60/60) on Home
+PASS  1f no data warnings on Home
+PASS  1g in-app question data deep-equals the original bank
+PASS  2 Set 1 practice loads Q001-Q060 (60 questions)
+PASS  2 Set 2 practice loads Q061-Q120 (60 questions)
+PASS  2 Set 3 practice loads Q121-Q180 (60 questions)
+PASS  2 Randomized timed exam: 60 unique questions from all sets
+PASS  3 single-answer: only one option selected after two taps
+PASS  3 single-answer correct answer accepted by tap
+PASS  6 Practice shows explanation after submit
+PASS  6 explanation includes "why other choices are incorrect" and concept
+PASS  3 single-answer wrong answer marked incorrect
+PASS  3 wrong answer added to incorrect list
+PASS  4 Q003 is multiple-response
+PASS  4 multiple: Submit disabled with partial selection
+PASS  4 multiple: extra options locked at the limit
+PASS  4 multiple: exact correct combination accepted by tap
+PASS  5 Q007 is drag-and-drop (match)
+PASS  5 drag-drop: tap-to-select + tap-to-place fills all boxes
+PASS  5 drag-drop (tap-to-place) correct arrangement accepted
+PASS  5 Q018 is drag-and-drop (order)
+PASS  5 touch drag (press-hold-drag) places every item in the right slot
+PASS  5 drag ghost removed after drop
+PASS  5 drag-drop (touch drag) correct order accepted
+PASS  5 touch drag into a box
+PASS  5 touch drag a placed item back to the answer bank
+PASS  5 quick swipe over an item does not start a drag
+PASS  Back on exam screen opens the Save & Exit dialog
+PASS  Back again closes the dialog and stays in the exam
+PASS  Practice Finish Session shows results
+PASS  9 practice scoring: 4 correct (Q001,Q003,Q007,Q018), 1 wrong, rest unsubmitted -> 4/60 = 6.7%
+PASS  Review All shows 60 questions with explanations
+PASS  Back from Review goes to Results
+PASS  Back from Results goes to Home
+PASS  Back on Home returns false (Android closes the app)
+PASS  Keyboard Done/Enter in the timer field does not start an exam
+PASS  11 no external network requests
+PASS  no JavaScript errors
+PASS  7 timed: timer starts at 90:00
+PASS  7 timed: per-question Submit Answer hidden
+PASS  7 timed: no answers or explanations revealed
+PASS  7 timer not reset by navigation (80:00 left after 10 min)
+PASS  7 still no answers revealed after navigating
+PASS  10 progress mirrored to the native backup
+PASS  8 reopen: unfinished exam restored automatically
+PASS  8 timer kept running while app was closed (65:00 left)
+PASS  10 restored: 30 answers, 2 flags, same 60 questions
+PASS  10 restored: navigator shows answered/flagged counts
+PASS  6 Pause & Exit returns Home with paused card
+PASS  8 paused exam stays paused while app closed
+PASS  8 resume continues from 65:00
+PASS  7 submit dialog warns 30 unanswered / 2 flagged
+PASS  9 timed scoring: 30/60 = 50%, FAIL at 70%
+PASS  9 time used 25:00
+PASS  7 answers revealed only after submission (review)
+PASS  10 incorrect history: 30 unanswered Set 2 questions recorded
+PASS  10 results history survives restart
+PASS  Review Incorrect loads exactly the 30 incorrect questions
+PASS  Review: explanation shown and correct retry removed from list
+PASS  7 auto-submit when the timer reaches 0 (app open)
+PASS  9 auto-submit keeps given answers (1/60)
+PASS  8 time expired while app closed: auto-submitted on reopen
+PASS  8 time used capped at 90:00
+PASS  11 no external requests (timer/restore runs)
+PASS  8 onResume recalculates the timer from timestamps (60:00 left)
+PASS  12 [320px] Home: no horizontal scrolling
+PASS  12 [320px] all 180 questions + 180 explanation cards fit (no horizontal scroll)
+PASS  12 [320px] visible touch targets are at least 40px tall
+PASS  12 [360px] Home: no horizontal scrolling
+PASS  12 [360px] all 180 questions + 180 explanation cards fit (no horizontal scroll)
+PASS  12 [360px] visible touch targets are at least 40px tall
+PASS  12 [412px] Home: no horizontal scrolling
+PASS  12 [412px] all 180 questions + 180 explanation cards fit (no horizontal scroll)
+PASS  12 [412px] visible touch targets are at least 40px tall
+PASS  12 [320px] header with timer stays one row (< 60px)
+PASS  Fallback HTML: 180 questions load from the single file
+PASS  Fallback HTML: embedded bank deep-equals the original
+PASS  Fallback HTML: progress saved and restored after reload
+PASS  Fallback HTML: no network requests, no errors
+
+Also checked:
+PASS  MainActivity.java and NativeStore.java compile with javac (JDK 17) against API stubs
+      (syntax/type check only; the real Android SDK was not available)
+PASS  questions.js in the APK assets and in the browser file = original (byte / deep-equal)
+
+NOT TESTED (be aware)
+- The APK itself was NOT built or run: the Android SDK / Gradle repositories were not
+  reachable from the build environment. No real phone or Android emulator was used.
+  The native wrapper (WebView settings, Back button wiring, window insets/keyboard,
+  SharedPreferences backup) is untested on a device.
+- Real on-screen keyboard behaviour (only the scroll-into-view logic and the Enter/Done key were tested).
+- Firefox/Samsung Internet for the browser fallback.
+
+QUICK CHECKLIST AFTER INSTALLING THE APK (2 minutes)
+1. Airplane mode on, open the app: Home shows '180 questions (Set 1: 60, Set 2: 60, Set 3: 60)'.
+2. Start a Timed Exam, answer 2 questions, flag 1, press Home, swipe the app away, reopen:
+   the exam continues and the timer kept counting down.
+3. Press Back in the exam: the Pause & Exit dialog appears.
+4. Open a drag-and-drop question (e.g. Set 1, Question 7): tap-to-place and press-hold-drag both work.
+5. Restart the phone, open the app: progress and Recent results are still there.
